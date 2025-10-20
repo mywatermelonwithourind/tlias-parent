@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.itheima.mapper.EmpExprMapper" >
+    <insert id="insertExpr">
+        insert into emp_expr values
+        <foreach collection="exprList" item="expr" separator=",">
+            (null,#{expr.empId},#{expr.begin},#{expr.end},#{expr.company},#{expr.job})
+        </foreach>
+    </insert>
+    <delete id="delete">
+        delete from emp_expr where emp_id in
+                <foreach collection="ids" item="empId" separator="," open="(" close=")">
+                    #{empId}
+            </foreach>
+    </delete>
+</mapper>

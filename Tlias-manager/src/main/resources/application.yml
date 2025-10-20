@@ -1,0 +1,36 @@
+spring:
+  application:
+    name: Tlias-manager
+  #mybatis配置
+  datasource:
+    url: jdbc:mysql://localhost:3306/itheima
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    username: root
+    password: 20040404 #0开头要用''引起来否则会默认是8进制
+
+  servlet:
+    multipart:
+      max-file-size: 10MB #单个文件最大可上传的大小10M
+      max-request-size: 100MB #单次请求所有文件最大可上传大小100M
+
+mybatis:
+  configuration:
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl #mybatis日志设置
+    map-underscore-to-camel-case: true #mybatis驼峰命名
+#阿里云OSS配置信息
+aliyun:
+  oss:
+    endpoint: https://oss-cn-fuzhou.aliyuncs.com
+    bucketName: shan-learning
+
+#user:
+#  name: admin
+#  age: 18
+#  address:
+#    - 张三  -是集合
+#    - 李四
+#    - 王五
+
+#端口号
+server:
+  port: 8080
