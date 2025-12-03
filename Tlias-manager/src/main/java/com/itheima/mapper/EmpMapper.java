@@ -1,14 +1,13 @@
 package com.itheima.mapper;
 
 import com.itheima.entity.Emp;
-import com.itheima.entity.EmpExpr;
 import com.itheima.entity.EmpQueryParam;
-import org.apache.ibatis.annotations.Insert;
+import org.apache.ibatis.annotations.MapKey;
 import org.apache.ibatis.annotations.Mapper;
-import org.apache.ibatis.annotations.Options;
 import org.apache.ibatis.annotations.Select;
 
 import java.util.List;
+import java.util.Map;
 
 @Mapper
 public interface EmpMapper {
@@ -39,6 +38,15 @@ public interface EmpMapper {
     void insert(Emp emp);
 
 
+    /**
+     * 统计各职位员工人数
+     * @return
+     */
+    @MapKey("pos")  //可以不加，不影响业务...
+    List<Map> countByJob();
+
+    @MapKey("name")
+    List<Map> countByGender();
     /*
     删除员工
      */

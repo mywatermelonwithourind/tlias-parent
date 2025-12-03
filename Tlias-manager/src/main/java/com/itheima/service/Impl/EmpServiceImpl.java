@@ -57,12 +57,14 @@ public class EmpServiceImpl implements EmpService {
             //2.保存员工的经理到emp_expr表调用mapper方法
             //关联员工id
             List<EmpExpr> exprList = emp.getExprList();
-            if(emp.getExprList()!=null){
+
+            if(exprList != null && !exprList.isEmpty()){
                 emp.getExprList().forEach(expr->{
                     expr.setEmpId(id);
                 });
+                empExprMapper.insertExpr(exprList);
             }
-            empExprMapper.insertExpr(exprList);
+
         } finally {
             //无论新增成功与否都需要添加操作日志
             EmpLog empLog=new EmpLog();
@@ -118,12 +120,13 @@ public class EmpServiceImpl implements EmpService {
             //删除原有的经历信息后再添加新的经历信息
             empExprMapper.delete(new ArrayList<Integer>(){{add(emp.getId());}});
             List<EmpExpr> exprList = emp.getExprList();
-            if(exprList!=null){
+            if(exprList != null && !exprList.isEmpty()){
                 emp.getExprList().forEach(expr->{
                     expr.setEmpId(emp.getId());
                 });
+                empExprMapper.insertExpr(exprList);
             }
-            empExprMapper.insertExpr(exprList);
+
 
         } finally {
             //3.添加操作日志

@@ -2,11 +2,13 @@ package com.itheima.mapper;
 
 import com.itheima.entity.Student;
 import com.itheima.entity.StudentParam;
+import org.apache.ibatis.annotations.MapKey;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Select;
 import org.apache.ibatis.annotations.Update;
 
 import java.util.List;
+import java.util.Map;
 
 @Mapper
 public interface StudentMapper {
@@ -43,4 +45,19 @@ public interface StudentMapper {
      */
     @Update("update student set violation_score=#{score},violation_count=violation_count+1 where id=#{id}")
     void add(Integer id, Integer score);
+
+    /**
+     * 统计班级人数
+     */
+    @Select("select c.name cname , count(s.id) scount from clazz c  left join student s on s.clazz_id = c.id group by c.name order by count(s.id) desc ")
+    List<Map<String,Object>> getStudentCount();
+
+    /**
+     * 统计学员学历
+     */
+    @MapKey("name")
+    List<Map> countStudentDegreeData();
+
+    @Select("select count(*) from student where clazz_id = #{id}")
+    Integer countByClazzId(Integer id);
 }

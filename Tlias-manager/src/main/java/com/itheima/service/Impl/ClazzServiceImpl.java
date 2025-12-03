@@ -7,6 +7,7 @@ import com.itheima.entity.ClazzQueryParam;
 import com.itheima.entity.PageBean;
 import com.itheima.mapper.ClazzMapper;
 import com.itheima.service.ClazzService;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -14,6 +15,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
+@Slf4j
 @Service
 public class ClazzServiceImpl implements ClazzService {
     @Autowired
@@ -30,6 +32,7 @@ public class ClazzServiceImpl implements ClazzService {
         PageHelper.startPage(clazzParam.getPage(), clazzParam.getPageSize());
         //查询数据
         List<Clazz> list = clazzMapper.selectByPage(clazzParam);
+
         Page p = (Page) list;
 
         return new PageBean(p.getTotal(), p.getResult());

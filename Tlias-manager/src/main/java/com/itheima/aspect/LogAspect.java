@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 import java.time.LocalDateTime;
 import java.util.Arrays;
 
-//@Aspect
+@Aspect
 @Component
 @Slf4j
 public class LogAspect {
