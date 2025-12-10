@@ -6,6 +6,7 @@ import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Select;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Mapper
@@ -19,5 +20,12 @@ public interface OperateLogMapper {
     //列表查询
     @Select("select t1.*, t2.name operateEmpName from operate_log t1, emp t2 where t1.operate_emp_id = t2.id")
     List<OperateLog> list();
+
+    /**
+     * 统计本周违纪操作次数
+     * 逻辑：查询 operate_log 表中，方法名为 'violation' 且时间在由 beginTime 之后的记录
+     */
+    @Select("select count(*) from operate_log where method_name = 'violation' and operate_time >= #{beginTime}")
+    Integer countViolationsAfter(LocalDateTime beginTime);
 
 }

@@ -7,6 +7,7 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Select;
 import org.apache.ibatis.annotations.Update;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
@@ -60,4 +61,18 @@ public interface StudentMapper {
 
     @Select("select count(*) from student where clazz_id = #{id}")
     Integer countByClazzId(Integer id);
+    /**
+     * 统计各个学历的学员人数
+     * 返回结果示例: [{"deg": 1, "total": 20}, {"deg": 4, "total": 50}]
+     */
+    @Select("select degree as \"degree\", count(*) as \"total\" from student group by degree")
+    List<Map<String, Object>> studentDegreeData();
+
+    @Select("select count(*) from student")
+    long count();
+    /**
+     * 统计指定时间之后新增的学员数量
+     */
+    @Select("select count(*) from student where create_time >= #{beginTime}")
+    Integer countByCreateTimeAfter(LocalDateTime beginTime);
 }

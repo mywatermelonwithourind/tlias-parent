@@ -52,6 +52,13 @@ public interface EmpMapper {
      */
     void delete(List<Integer> ids);
 
+    /**
+     * 统计各个职位的员工人数
+     * 返回结果示例: [{"pos": 1, "total": 10}, {"pos": 2, "total": 5}]
+     */
+    @Select("select job as \"job\", count(*) as \"total\" from emp group by job")
+    List<Map<String, Object>> countEmpJobData();
+
     /*
     查询员工信息
      */
@@ -68,4 +75,8 @@ public interface EmpMapper {
      */
     @Select("select * from emp")
     List<Emp> listEmp();
+
+    @Select("select count(*) from emp")
+    long count();
+
 }
