@@ -32,7 +32,7 @@ public class AIService {
     @Autowired
     private ClazzMapper clazzMapper;
     @Autowired
-    private MessageMapper messageMapper; // ✅ 注入留言 Mapper
+    private MessageMapper messageMapper;
 
     @Value("${ai.api.key}")
     private String apiKey;
@@ -40,7 +40,6 @@ public class AIService {
     @Value("${ai.api.url}")
     private String apiUrl;
 
-    // 静态知识库
     private static final String SYSTEM_KNOWLEDGE_BASE = """
             【软件基本信息】
             - 软件名称：学记 智能学习辅助系统
@@ -55,73 +54,91 @@ public class AIService {
             """;
 
     /**
-     * 智能问答助手 (全能版：支持查人、查课、查学员、查留言)
+     * 智能问答助手
      */
     public String chat(String userMessage) {
         StringBuilder dynamicData = new StringBuilder();
 
         // =========================================================
-        // 1. 关键词检测 & 动态数据挂载
+        // 1. 查员工
         // =========================================================
-
-        // --- A. 查员工 ---
         if (containsAny(userMessage, "员工", "老师", "教职工", "是谁", "查人")) {
-            List<Emp> empList = empMapper.listEmp();
-            dynamicData.append("\n【系统实时员工列表】：\n").append(JSONUtil.toJsonStr(empList));
+            List<Emp> empList = empMapper.listEmp(); // 假设这是全量
+            if (empList != null && !empList.isEmpty()) {
+                // 如果员工太多（比如超过100人），也可以稍微限制一下，这里暂定全量
+                dynamicData.append("\n【员工列表】：").append(JSONUtil.toJsonStr(empList));
+            }
         }
 
-        // --- B. 查班级/课程 ---
+        // =========================================================
+        // 2. 查班级
+        // =========================================================
         if (containsAny(userMessage, "班级", "课程", "上课", "排课", "结课")) {
             List<Clazz> clazzList = clazzMapper.list();
-            dynamicData.append("\n【系统实时班级列表】：\n").append(JSONUtil.toJsonStr(clazzList));
+            if (clazzList != null && !clazzList.isEmpty()) {
+                dynamicData.append("\n【班级列表】：").append(JSONUtil.toJsonStr(clazzList));
+            }
         }
 
-        // --- C. 查学员/学生 (新增) ---
-        if (containsAny(userMessage, "学员", "学生", "同学", "查一下", "找一下","查找一下")) {
-            // 注意：如果数据量太大(如几千条)，建议只查 recent limit 50 或者根据名字模糊查
-            // 这里为了演示效果，查询全部 (300条 JSON 大约 50KB，DeepSeek 可以处理)
+        // =========================================================
+        // 3. 查学员
+        // =========================================================
+        if (containsAny(userMessage, "学员", "学生", "同学", "查一下", "找一下", "查找", "出勤", "纪律", "管理", "名单")) {
             List<Student> studentList = studentMapper.list();
-            dynamicData.append("\n【系统实时学员列表】：\n").append(JSONUtil.toJsonStr(studentList));
+
+            if (studentList != null && !studentList.isEmpty()) {
+                // 这样 AI 就能查到 ID 为 300+ 的新学员了
+                // DeepSeek 的上下文窗口很大，几百条 JSON 数据（约 50KB-100KB）完全吃得消
+                dynamicData.append("\n【学员列表(完整实时数据)】：").append(JSONUtil.toJsonStr(studentList));
+            }
         }
 
-        // --- D. 查留言/通知 (新增) ---
-        if (containsAny(userMessage, "留言", "通知", "消息", "公告", "说什么","信息")) {
+        // =========================================================
+        // 4. 查留言
+        // =========================================================
+        if (containsAny(userMessage, "留言", "通知", "消息", "公告", "信息")) {
             List<MessageBoard> msgList = messageMapper.list();
-            dynamicData.append("\n【系统留言板记录】：\n").append(JSONUtil.toJsonStr(msgList));
+
+            if (msgList != null && !msgList.isEmpty()) {
+                // 优化：留言记录可能很多且只有最新的有价值，限制为最新的 20 条
+                if (msgList.size() > 20) {
+                    msgList = msgList.subList(0, 20);
+                }
+                dynamicData.append("\n【留言记录(最新20条)】：").append(JSONUtil.toJsonStr(msgList));
+            }
         }
 
-        // 基础统计
         long studentCount = studentMapper.count();
         long empCount = empMapper.count();
         String today = LocalDate.now().toString();
 
         // =========================================================
-        // 2. 构造 Prompt
+        // 构造 Prompt
         // =========================================================
+        String dataStr = dynamicData.toString();
+        if (dataStr.isEmpty()) {
+            dataStr = "（本次未触发特定数据查询，请基于通用知识回答）";
+        }
+
         String systemPrompt = String.format(
                 "你是由“学记”开发的 学记 智能教务助手。\n" +
                         "今天是：%s。\n" +
-                        "请根据【系统知识库】和【动态查询数据】回答用户问题。\n\n" +
-                        "【系统知识库】\n%s\n" +
-                        "【当前统计】\n- 学员总数：%d\n- 员工总数：%d\n" +
+                        "你的任务是结合【系统数据库】现状，利用你的【通用管理知识】回答用户问题。\n\n" +
+                        "【系统当前状态】\n" +
+                        "学员总数：%d人，员工总数：%d人。\n" +
                         "%s\n" + // 注入动态 JSON
-                        "\n【回答要求】\n" +
-                        "1. 仔细检索 JSON 数据回答，如果找不到请说“未找到相关记录”。\n" +
-                        "2. 对于学员性别：1代表男，2代表女。\n" +
-                        "3. 对于学员学历：1初中, 2高中, 3大专, 4本科, 5硕士, 6博士。\n" + // 帮助AI理解字典值
-                        "4. 严禁编造数据。",
+                        "\n【回答逻辑与要求】\n" +
+                        "1. **事实查询类**：请严格基于提供的 JSON 数据回答。由于数据是实时的，请确保回答准确。\n" +
+                        "2. **咨询建议类**：请结合 **通用管理方法** + **当前数据现状** 进行回答。\n" +
+                        "3. **数据引用**：如果 JSON 中包含违纪分数字段，请重点关注分数较高的学员。\n",
                 today,
-                SYSTEM_KNOWLEDGE_BASE,
                 studentCount, empCount,
-                dynamicData.toString()
+                dataStr
         );
 
         return callAI(systemPrompt + "\n【用户的问题】：" + userMessage);
     }
 
-    /**
-     * 辅助方法：判断字符串是否包含任意关键字
-     */
     private boolean containsAny(String text, String... keywords) {
         if (text == null) return false;
         for (String keyword : keywords) {
@@ -132,9 +149,6 @@ public class AIService {
         return false;
     }
 
-    /**
-     * 生成周报 (保持不变)
-     */
     public String generateWeeklyReport() {
         LocalDateTime now = LocalDateTime.now();
         LocalDateTime startOfWeek = now.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
@@ -154,7 +168,6 @@ public class AIService {
         return callAI(prompt);
     }
 
-    // 通用调用方法
     private String callAI(String content) {
         Map<String, Object> message = new HashMap<>();
         message.put("role", "user");
@@ -166,11 +179,12 @@ public class AIService {
         body.put("temperature", 0.7);
 
         try {
+            // 增加超时时间，因为全量学生列表 JSON 可能很大，传输和思考需要时间
             String response = HttpRequest.post(apiUrl)
                     .header("Authorization", "Bearer " + apiKey)
                     .header("Content-Type", "application/json")
                     .body(JSONUtil.toJsonStr(body))
-                    .timeout(150000)
+                    .timeout(180000) // 设置为 3 分钟，确保大包数据不超时
                     .execute()
                     .body();
 

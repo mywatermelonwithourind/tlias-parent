@@ -44,7 +44,7 @@ public interface StudentMapper {
      * @param id
      * @param score
      */
-    @Update("update student set violation_score=#{score},violation_count=violation_count+1 where id=#{id}")
+    @Update("update student set violation_score = violation_score + #{score}, violation_count = violation_count + 1 where id = #{id}")
     void add(Integer id, Integer score);
 
     /**
