@@ -95,8 +95,9 @@ public class StudentController {
      */
     @Log
     @PutMapping("/violation/{id}/{score}")
-    public Result add(@PathVariable Integer id,@PathVariable Integer score){
+    public Result violation(@PathVariable Integer id,@PathVariable Integer score){
 
+        log.info("违纪分数为：",score);
         studentService.add(id,score);
         return Result.success();
     }

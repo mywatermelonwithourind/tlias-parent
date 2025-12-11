@@ -28,4 +28,6 @@ public interface OperateLogMapper {
     @Select("select count(*) from operate_log where method_name = 'violation' and operate_time >= #{beginTime}")
     Integer countViolationsAfter(LocalDateTime beginTime);
 
+
+
 }

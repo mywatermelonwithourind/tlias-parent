@@ -75,4 +75,7 @@ public interface StudentMapper {
      */
     @Select("select count(*) from student where create_time >= #{beginTime}")
     Integer countByCreateTimeAfter(LocalDateTime beginTime);
+
+    @Select("select * from student order by update_time desc")
+    List<Student> list();
 }

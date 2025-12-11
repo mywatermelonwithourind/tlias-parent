@@ -43,7 +43,7 @@ public class LogAspect {
 
         //创建对象
 
-        OperateLog oLog=new OperateLog(null, CurrentHolder.getCurrentId(), LocalDateTime.now(),className,methodName,methodParams,object!=null?object.toString():"void",costTime);
+        OperateLog oLog=new OperateLog(null, CurrentHolder.getCurrentId(), LocalDateTime.now(),className,methodName,methodParams,object!=null?object.toString():"void",costTime,null);
 
         //保存日志
 
